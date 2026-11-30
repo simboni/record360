@@ -11,9 +11,21 @@ const pairingToken = randomBytes(18).toString("hex");
 let phoneConnected = false;
 
 function lanAddress(): string {
-  for (const entries of Object.values(os.networkInterfaces())) {
-    for (const entry of entries ?? []) {
-      if (entry.family === "IPv4" && !entry.internal) return entry.address;
+  const interfaces = os.networkInterfaces();
+  // On macOS, en0 is commonly Wi-Fi. Prefer it, then other private IPv4
+  // interfaces; never advertise loopback or a self-assigned link-local IP.
+  const names = Object.keys(interfaces).sort((a, b) => {
+    const rank = (name: string) => name === "en0" ? 0 : name === "en1" ? 1 : 2;
+    return rank(a) - rank(b);
+  });
+  for (const name of names) {
+    for (const entry of interfaces[name] ?? []) {
+      if (entry.family !== "IPv4" || entry.internal || entry.address.startsWith("169.254.")) continue;
+      const octets = entry.address.split(".").map(Number);
+      const isPrivate = octets[0] === 10 ||
+        (octets[0] === 192 && octets[1] === 168) ||
+        (octets[0] === 172 && octets[1] >= 16 && octets[1] <= 31);
+      if (isPrivate) return entry.address;
     }
   }
   return "127.0.0.1";
