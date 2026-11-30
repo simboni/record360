@@ -11,6 +11,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import com.journeyapps.barcodescanner.ScanOptions
+import com.google.zxing.integration.android.IntentIntegrator
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -46,6 +48,17 @@ class MainActivity : ComponentActivity() {
         address = EditText(this).apply {
             hint = "ws://192.168.x.x:PORT/?token=PAIRING_TOKEN"
             setSingleLine(true)
+        }
+        val scan = Button(this).apply {
+            text = "Scan desktop QR code"
+            setOnClickListener {
+                IntentIntegrator(this@MainActivity).apply {
+                    setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
+                    setPrompt("Scan the large QR code in Record360 desktop")
+                    setBeepEnabled(false)
+                    setOrientationLocked(false)
+                }.initiateScan()
+            }
         }
         val connect = Button(this).apply {
             text = "Connect to Record360"
@@ -101,6 +114,23 @@ class MainActivity : ComponentActivity() {
                 runOnUiThread { status.text = "Desktop connection closed." }
             }
         })
+    }
+
+    @Deprecated("Deprecated in Android API; retained for ZXing activity-result compatibility")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        val result = IntentIntegrator.parseActivityResult(requestCode, resultCode, data)
+        if (result != null) {
+            if (result.contents != null) {
+                val scanned = result.contents.trim()
+                address.setText(scanned)
+                status.text = "QR scanned. Connecting to the desktop…"
+                connectToDesktop(scanned)
+            } else {
+                status.text = "QR scan cancelled."
+            }
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onDestroy() {
