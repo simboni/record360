@@ -1,0 +1,1 @@
+export {}; declare global { interface Window {record360?:{getSources:()=>Promise<Array<{id:string;name:string;thumbnail:string}>>}} }
