@@ -1,0 +1,1 @@
+import {contextBridge,ipcRenderer} from "electron"; contextBridge.exposeInMainWorld("record360",{getSources:()=>ipcRenderer.invoke("record360:sources")});
